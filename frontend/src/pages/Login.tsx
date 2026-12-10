@@ -28,32 +28,35 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md bg-[#FFFFFF] border border-[#E2DDD5]">
-        <div className="p-6 sm:p-8 border-b border-dashed border-[#E2DDD5]">
-          <div className="flex items-center gap-2.5 mb-3">
-            <span className="inline-flex items-center justify-center w-8 h-8 bg-[#141413] text-[#F7F5F0]">
-              <Ticket className="w-4 h-4" />
-            </span>
-            <span className="font-bold tracking-tight text-lg uppercase text-[#141413]">
-              BoxOffice
+    <div className="min-h-screen bg-[#09090B] flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md bg-[#111114] border border-[#27272A] rounded-lg p-8">
+        <div className="mb-8">
+          <div className="flex items-center gap-2.5 mb-5">
+            <Ticket className="w-5 h-5 text-[#D4AF37]" />
+            <span className="font-serif font-semibold tracking-wider text-base uppercase text-[#FAFAFA]">
+              BOXOFFICE
             </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#141413]">Sign in</h1>
-          <p className="text-sm text-[#57534E] mt-1">
-            Access upcoming events, reservations, and box-office passes.
+          <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#FAFAFA]">
+            Sign in
+          </h1>
+          <p className="text-sm text-[#A1A1AA] mt-1.5">
+            Access the season playbill, reservations, and your pass ledger.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {error && (
-            <div className="p-3 bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-sm">
+            <div className="p-3 rounded-md bg-red-950/40 border border-red-900/60 text-red-300 text-sm">
               {error}
             </div>
           )}
 
           <div>
-            <label htmlFor="email" className="block text-xs font-mono uppercase tracking-wider text-[#57534E] mb-1.5">
+            <label
+              htmlFor="email"
+              className="block text-xs font-mono uppercase tracking-wider text-[#A1A1AA] mb-1.5"
+            >
               Email Address
             </label>
             <input
@@ -63,12 +66,15 @@ export function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-3 py-2 bg-[#FFFFFF] border border-[#E2DDD5] text-[#141413] text-sm focus:outline-none focus:border-[#141413]"
+              className="w-full px-3.5 py-2.5 rounded-md bg-[#09090B] border border-[#27272A] text-[#FAFAFA] placeholder-[#52525B] text-sm focus:outline-none focus:border-[#D4AF37] transition-colors"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-xs font-mono uppercase tracking-wider text-[#57534E] mb-1.5">
+            <label
+              htmlFor="password"
+              className="block text-xs font-mono uppercase tracking-wider text-[#A1A1AA] mb-1.5"
+            >
               Password
             </label>
             <input
@@ -78,21 +84,21 @@ export function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-3 py-2 bg-[#FFFFFF] border border-[#E2DDD5] text-[#141413] text-sm focus:outline-none focus:border-[#141413]"
+              className="w-full px-3.5 py-2.5 rounded-md bg-[#09090B] border border-[#27272A] text-[#FAFAFA] placeholder-[#52525B] text-sm focus:outline-none focus:border-[#D4AF37] transition-colors"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 px-4 bg-[#E04F33] hover:bg-[#C63E24] disabled:opacity-60 text-[#FFFFFF] font-semibold text-sm transition-colors cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-md bg-[#D4AF37] hover:bg-[#E5C158] disabled:opacity-60 text-[#09090B] font-semibold text-sm transition-colors cursor-pointer"
           >
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
 
-          <p className="text-sm text-center text-[#57534E] pt-2">
+          <p className="text-sm text-center text-[#A1A1AA] pt-2">
             New to BoxOffice?{' '}
-            <Link to="/register" className="text-[#E04F33] font-medium hover:underline">
+            <Link to="/register" className="text-[#D4AF37] font-medium hover:underline">
               Create an account
             </Link>
           </p>

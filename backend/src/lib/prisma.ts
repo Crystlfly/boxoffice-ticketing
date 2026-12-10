@@ -1,4 +1,4 @@
-import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client.js";
 import { getDatabaseUrl } from "../config/env.js";
 
@@ -7,8 +7,8 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient(): PrismaClient {
-  const adapter = new PrismaLibSql({
-    url: getDatabaseUrl(),
+  const adapter = new PrismaPg({
+    connectionString: getDatabaseUrl(),
   });
   return new PrismaClient({ adapter });
 }

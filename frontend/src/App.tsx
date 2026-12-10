@@ -13,7 +13,7 @@ function ProtectedRoute({ children, requireAdmin = false }: { children: ReactNod
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center text-sm font-mono text-[#57534E]">
+      <div className="min-h-screen bg-[#09090B] flex items-center justify-center text-sm font-mono text-[#A1A1AA]">
         Loading...
       </div>
     );
@@ -28,7 +28,7 @@ function ProtectedRoute({ children, requireAdmin = false }: { children: ReactNod
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-[#141413]">
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
       <Navbar />
       {children}
     </div>
