@@ -3,6 +3,8 @@ import express from "express";
 import { NotFoundError } from "./errors/AppError.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { authRouter } from "./routes/authRoutes.js";
+import { bookingRouter } from "./routes/bookingRoutes.js";
+import { eventRouter } from "./routes/eventRoutes.js";
 
 export const app = express();
 
@@ -14,6 +16,8 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/events", eventRouter);
+app.use("/api/bookings", bookingRouter);
 
 app.use((_req, _res, next) => {
   next(new NotFoundError("Route not found"));
