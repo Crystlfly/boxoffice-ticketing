@@ -1,19 +1,16 @@
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { Role, type User } from "../../generated/prisma/client.js";
-import { getJwtSecret } from "../config/env.js";
 import { ConflictError, UnauthorizedError } from "../errors/AppError.js";
+import { signAccessToken } from "../lib/jwt.js";
 import { prisma } from "../lib/prisma.js";
 import type {
   AuthResponse,
-  AuthenticatedUser,
   LoginInput,
   PublicUser,
   RegisterInput,
 } from "../types/auth.js";
 
 const BCRYPT_SALT_ROUNDS = 10;
-const JWT_EXPIRES_IN = "7d";
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -29,13 +26,15 @@ function toPublicUser(user: User): PublicUser {
   };
 }
 
-function signAuthToken(user: User): string {
-  const payload: AuthenticatedUser = {
-    userId: user.id,
-    email: user.email,
-    role: user.role,
+function buildAuthResponse(user: User): AuthResponse {
+  return {
+    token: signAccessToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+    }),
+    user: toPublicUser(user),
   };
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 }
 
 export async function registerUser(input: RegisterInput): Promise<AuthResponse> {
@@ -57,10 +56,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResponse> 
     },
   });
 
-  return {
-    token: signAuthToken(user),
-    user: toPublicUser(user),
-  };
+  return buildAuthResponse(user);
 }
 
 export async function loginUser(input: LoginInput): Promise<AuthResponse> {
@@ -76,8 +72,5 @@ export async function loginUser(input: LoginInput): Promise<AuthResponse> {
     throw new UnauthorizedError("Invalid email or password");
   }
 
-  return {
-    token: signAuthToken(user),
-    user: toPublicUser(user),
-  };
+  return buildAuthResponse(user);
 }

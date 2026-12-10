@@ -128,9 +128,9 @@ describe("Auth API integration tests", () => {
       });
     });
 
-    it("logs in with valid credentials and returns a valid JWT", async () => {
+    it("logs in with valid credentials (case-insensitive email) and returns a valid JWT", async () => {
       const res = await request(app).post("/api/auth/login").send({
-        email: "login@example.com",
+        email: "LOGIN@example.com",
         password: "secretPassword1",
       });
 
@@ -238,6 +238,27 @@ describe("Auth API integration tests", () => {
         .set("Authorization", `Bearer ${adminToken}`);
       expect(adminRes.status).toBe(200);
       expect(adminRes.body.ok).toBe(true);
+    });
+
+    it("returns current user on GET /api/auth/me when authenticated", async () => {
+      const unauthRes = await request(app).get("/api/auth/me");
+      expect(unauthRes.status).toBe(401);
+
+      const registerRes = await request(app).post("/api/auth/register").send({
+        name: "Me User",
+        email: "me@example.com",
+        password: "password123",
+      });
+
+      const meRes = await request(app)
+        .get("/api/auth/me")
+        .set("Authorization", `Bearer ${registerRes.body.token}`);
+      expect(meRes.status).toBe(200);
+      expect(meRes.body.user).toMatchObject({
+        userId: registerRes.body.user.id,
+        email: "me@example.com",
+        role: "USER",
+      });
     });
   });
 });
