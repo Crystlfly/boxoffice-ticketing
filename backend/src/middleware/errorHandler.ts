@@ -1,0 +1,43 @@
+import type { ErrorRequestHandler } from "express";
+import { ZodError } from "zod";
+import { Prisma } from "../../generated/prisma/client.js";
+import { AppError } from "../errors/AppError.js";
+
+export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  if (err instanceof ZodError) {
+    res.status(400).json({
+      message: "Validation failed",
+      errors: err.issues.map((issue) => ({
+        path: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
+  if (err instanceof AppError) {
+    res.status(err.statusCode).json({
+      message: err.message,
+      ...(err.details !== undefined ? { errors: err.details } : {}),
+    });
+    return;
+  }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === "P2002") {
+      res.status(409).json({ message: "Resource already exists" });
+      return;
+    }
+    if (err.code === "P2025") {
+      res.status(404).json({ message: "Resource not found" });
+      return;
+    }
+  }
+
+  if (err instanceof SyntaxError && "status" in err && err.status === 400) {
+    res.status(400).json({ message: "Invalid JSON payload" });
+    return;
+  }
+
+  res.status(500).json({ message: "Internal server error" });
+};
