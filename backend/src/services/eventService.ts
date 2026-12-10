@@ -44,13 +44,13 @@ export const addSeatsSchema = z.object({
 });
 
 export interface SearchEventsQuery {
-  name?: string;
-  venue?: string;
-  category?: string;
-  startDate?: string;
-  endDate?: string;
-  minPrice?: string;
-  maxPrice?: string;
+  name?: string | undefined;
+  venue?: string | undefined;
+  category?: string | undefined;
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+  minPrice?: string | undefined;
+  maxPrice?: string | undefined;
 }
 
 export async function createEvent(input: z.infer<typeof createEventSchema>) {
@@ -162,9 +162,20 @@ export async function updateEvent(
     }
   }
 
+  const data: Prisma.EventUpdateInput = {};
+  if (input.eventCode !== undefined) data.eventCode = input.eventCode;
+  if (input.name !== undefined) data.name = input.name;
+  if (input.venue !== undefined) data.venue = input.venue;
+  if (input.category !== undefined) data.category = input.category;
+  if (input.dateTime !== undefined) data.dateTime = input.dateTime;
+  if (input.ticketPrice !== undefined) data.ticketPrice = input.ticketPrice;
+  if (input.seatsAvailable !== undefined) {
+    data.seatsAvailable = input.seatsAvailable;
+  }
+
   return prisma.event.update({
     where: { id: eventId },
-    data: input,
+    data,
   });
 }
 
