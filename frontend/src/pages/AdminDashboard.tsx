@@ -1,7 +1,7 @@
 import { Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { apiClient, getErrorMessage } from '../api/client';
-import type { BookingItem, EventItem } from '../types';
+import type { EventItem } from '../types';
 
 interface EventFormState {
   eventCode: string;
@@ -31,13 +31,26 @@ function toLocalDateTimeInput(iso: string): string {
 }
 
 function getTotalCapacity(ev: EventItem): number {
-  const raw = (ev as EventItem & { capacity?: number }).capacity ?? ev.totalSeats ?? ev.seatsAvailable ?? 0;
+  const raw =
+    (ev as EventItem & { capacity?: number }).capacity ??
+    ev.totalSeats ??
+    ev.seatsAvailable ??
+    0;
   return Number(raw) || 0;
+}
+
+function getSeatsSold(ev: EventItem): number {
+  const explicitSold = (ev as EventItem & { seatsSold?: number }).seatsSold;
+  if (typeof explicitSold === 'number') {
+    return Math.max(0, explicitSold);
+  }
+  const total = getTotalCapacity(ev);
+  const avail = Number(ev.seatsAvailable ?? 0);
+  return Math.max(0, total - avail);
 }
 
 export function AdminDashboard() {
   const [events, setEvents] = useState<EventItem[]>([]);
-  const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [bannerError, setBannerError] = useState('');
   const [bannerSuccess, setBannerSuccess] = useState('');
@@ -64,14 +77,8 @@ export function AdminDashboard() {
     setLoading(true);
     setBannerError('');
     try {
-      const [eventsRes, bookingsRes] = await Promise.all([
-        apiClient.get<{ events: EventItem[] }>('/events'),
-        apiClient.get<{ bookings: BookingItem[] }>('/bookings/me').catch(() => ({
-          data: { bookings: [] as BookingItem[] },
-        })),
-      ]);
+      const eventsRes = await apiClient.get<{ events: EventItem[] }>('/events');
       setEvents(eventsRes.data.events);
-      setBookings(bookingsRes.data.bookings ?? []);
     } catch (err) {
       setBannerError(getErrorMessage(err, 'Failed to load events'));
     } finally {
@@ -83,32 +90,15 @@ export function AdminDashboard() {
     fetchEvents();
   }, [fetchEvents]);
 
-  const soldByEventId = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const b of bookings) {
-      if (b.status === 'CONFIRMED') {
-        const evId = String((b as BookingItem & { eventId?: string | number }).eventId ?? b.event?.id ?? '');
-        const qty = Number((b as BookingItem & { tickets?: number }).tickets ?? b.ticketCount ?? 0);
-        if (evId) {
-          map[evId] = (map[evId] ?? 0) + qty;
-        }
-      }
-    }
-    return map;
-  }, [bookings]);
-
   const kpis = useMemo(() => {
     const totalEvents = events.length;
-    const activeBookings = events.reduce(
-      (acc, ev) => acc + (soldByEventId[String(ev.id)] ?? 0),
-      0
-    );
+    const activeBookings = events.reduce((acc, ev) => acc + getSeatsSold(ev), 0);
     const grossRevenue = events.reduce(
-      (acc, ev) => acc + (soldByEventId[String(ev.id)] ?? 0) * Number(ev.ticketPrice ?? 0),
+      (acc, ev) => acc + getSeatsSold(ev) * Number(ev.ticketPrice ?? 0),
       0
     );
     return { totalEvents, activeBookings, grossRevenue };
-  }, [events, soldByEventId]);
+  }, [events]);
 
   const categories = useMemo(() => {
     return Array.from(new Set(events.map((e) => e.category).filter(Boolean))).sort();
@@ -154,7 +144,7 @@ export function AdminDashboard() {
       category: event.category,
       dateTime: toLocalDateTimeInput(event.dateTime),
       ticketPrice: String(event.ticketPrice),
-      totalSeats: String(Number(event.seatsAvailable ?? 0) + (soldByEventId[String(event.id)] ?? 0)),
+      totalSeats: String(getTotalCapacity(event)),
     });
     setFormError('');
     setDrawerOpen(true);
@@ -268,7 +258,11 @@ export function AdminDashboard() {
             Gross Revenue
           </span>
           <span className="block font-mono text-3xl font-semibold text-[#D4AF37] mt-2">
-            ${kpis.grossRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            $
+            {kpis.grossRevenue.toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
           </span>
         </div>
       </div>
@@ -319,7 +313,7 @@ export function AdminDashboard() {
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#D4AF37] hover:bg-[#E5C158] text-[#09090B] text-sm font-semibold transition-colors cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>+ Create Event</span>
+          <span>Create Event</span>
         </button>
       </div>
 
@@ -347,7 +341,7 @@ export function AdminDashboard() {
                 Genre
               </th>
               <th className="py-3.5 px-5 font-mono text-[11px] uppercase tracking-wider text-[#A1A1AA]">
-                Capacity / Sold
+                Sold / Capacity
               </th>
               <th className="py-3.5 px-5 font-mono text-[11px] uppercase tracking-wider text-[#A1A1AA]">
                 Price
@@ -372,9 +366,8 @@ export function AdminDashboard() {
               </tr>
             ) : (
               filteredEvents.map((event) => {
-                const sold = soldByEventId[String(event.id)] ?? 0;
-                const avail = Number(event.seatsAvailable ?? 0);
-                const totalCap = avail + sold;
+                const sold = getSeatsSold(event);
+                const totalCap = getTotalCapacity(event);
                 const pct = totalCap > 0 ? Math.min(100, (sold / totalCap) * 100) : 0;
 
                 return (

@@ -38,6 +38,7 @@ model Event {
   category       String
   dateTime       DateTime
   ticketPrice    Float
+  totalSeats     Int
   seatsAvailable Int
   createdAt      DateTime  @default(now())
   bookings       Booking[]

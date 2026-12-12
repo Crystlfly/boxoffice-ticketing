@@ -4,6 +4,7 @@ import {
   BadRequestError,
   ForbiddenError,
   NotFoundError,
+  UnauthorizedError,
 } from "../errors/AppError.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -47,15 +48,23 @@ export async function bookTickets(
       throw new BadRequestError("Not enough seats available");
     }
 
-    return tx.booking.create({
-      data: {
-        userId,
-        eventId,
-        tickets,
-        totalPrice: event.ticketPrice * tickets,
-        status: BookingStatus.CONFIRMED,
-      },
-    });
+    try {
+      return await tx.booking.create({
+        data: {
+          userId,
+          eventId,
+          tickets,
+          totalPrice: event.ticketPrice * tickets,
+          status: BookingStatus.CONFIRMED,
+        },
+      });
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === "P2003") {
+        throw new UnauthorizedError("Session user no longer exists; please log in again");
+      }
+      throw err;
+    }
   });
 }
 

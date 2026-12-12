@@ -41,6 +41,7 @@ async function main() {
       category: "Music",
       dateTime: daysFromNow(7),
       ticketPrice: 45,
+      totalSeats: 80,
       seatsAvailable: 80,
     },
     {
@@ -50,6 +51,7 @@ async function main() {
       category: "Tech",
       dateTime: daysFromNow(14),
       ticketPrice: 120,
+      totalSeats: 150,
       seatsAvailable: 150,
     },
     {
@@ -59,6 +61,7 @@ async function main() {
       category: "Sports",
       dateTime: daysFromNow(21),
       ticketPrice: 30,
+      totalSeats: 200,
       seatsAvailable: 200,
     },
     {
@@ -68,6 +71,7 @@ async function main() {
       category: "Arts",
       dateTime: daysFromNow(28),
       ticketPrice: 65,
+      totalSeats: 60,
       seatsAvailable: 60,
     },
     {
@@ -77,6 +81,7 @@ async function main() {
       category: "Comedy",
       dateTime: daysFromNow(35),
       ticketPrice: 25,
+      totalSeats: 100,
       seatsAvailable: 100,
     },
     {
@@ -86,6 +91,7 @@ async function main() {
       category: "Food",
       dateTime: daysFromNow(42),
       ticketPrice: 15,
+      totalSeats: 300,
       seatsAvailable: 300,
     },
   ];

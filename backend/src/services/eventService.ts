@@ -13,18 +13,29 @@ const futureDateSchema = z.coerce
     message: "dateTime must be in the future",
   });
 
-export const createEventSchema = z.object({
-  eventCode: z.string().trim().min(1, "eventCode is required"),
-  name: z.string().trim().min(1, "name is required"),
-  venue: z.string().trim().min(1, "venue is required"),
-  category: z.string().trim().min(1, "category is required"),
-  dateTime: futureDateSchema,
-  ticketPrice: z.number().min(0, "ticketPrice must be >= 0"),
-  seatsAvailable: z
-    .number()
-    .int("seatsAvailable must be an integer")
-    .min(1, "seatsAvailable must be >= 1"),
-});
+export const createEventSchema = z
+  .object({
+    eventCode: z.string().trim().min(1, "eventCode is required"),
+    name: z.string().trim().min(1, "name is required"),
+    venue: z.string().trim().min(1, "venue is required"),
+    category: z.string().trim().min(1, "category is required"),
+    dateTime: futureDateSchema,
+    ticketPrice: z.number().min(0, "ticketPrice must be >= 0"),
+    totalSeats: z
+      .number()
+      .int("totalSeats must be an integer")
+      .min(1, "totalSeats must be >= 1")
+      .optional(),
+    seatsAvailable: z
+      .number()
+      .int("seatsAvailable must be an integer")
+      .min(1, "seatsAvailable must be >= 1")
+      .optional(),
+  })
+  .refine(
+    (data) => data.totalSeats !== undefined || data.seatsAvailable !== undefined,
+    { message: "totalSeats is required", path: ["totalSeats"] },
+  );
 
 export const updateEventSchema = z.object({
   eventCode: z.string().trim().min(1).optional(),
@@ -33,7 +44,8 @@ export const updateEventSchema = z.object({
   category: z.string().trim().min(1).optional(),
   dateTime: futureDateSchema.optional(),
   ticketPrice: z.number().min(0).optional(),
-  seatsAvailable: z.number().int().min(1).optional(),
+  totalSeats: z.number().int().min(1).optional(),
+  seatsAvailable: z.number().int().min(0).optional(),
 });
 
 export const addSeatsSchema = z.object({
@@ -53,6 +65,15 @@ export interface SearchEventsQuery {
   maxPrice?: string | undefined;
 }
 
+function serializeEvent<
+  T extends { totalSeats: number; seatsAvailable: number },
+>(event: T) {
+  return {
+    ...event,
+    seatsSold: Math.max(0, event.totalSeats - event.seatsAvailable),
+  };
+}
+
 export async function createEvent(input: z.infer<typeof createEventSchema>) {
   const existing = await prisma.event.findUnique({
     where: { eventCode: input.eventCode },
@@ -61,7 +82,9 @@ export async function createEvent(input: z.infer<typeof createEventSchema>) {
     throw new ConflictError("An event with this eventCode already exists");
   }
 
-  return prisma.event.create({
+  const capacity = input.totalSeats ?? input.seatsAvailable!;
+
+  const created = await prisma.event.create({
     data: {
       eventCode: input.eventCode,
       name: input.name,
@@ -69,13 +92,16 @@ export async function createEvent(input: z.infer<typeof createEventSchema>) {
       category: input.category,
       dateTime: input.dateTime,
       ticketPrice: input.ticketPrice,
-      seatsAvailable: input.seatsAvailable,
+      totalSeats: capacity,
+      seatsAvailable: input.seatsAvailable ?? capacity,
     },
   });
+
+  return serializeEvent(created);
 }
 
 export async function listUpcomingEvents() {
-  return prisma.event.findMany({
+  const events = await prisma.event.findMany({
     where: {
       dateTime: {
         gt: new Date(),
@@ -85,19 +111,21 @@ export async function listUpcomingEvents() {
       dateTime: "asc",
     },
   });
+
+  return events.map(serializeEvent);
 }
 
 export async function searchEvents(query: SearchEventsQuery) {
   const where: Prisma.EventWhereInput = {};
 
   if (query.name) {
-    where.name = { contains: query.name };
+    where.name = { contains: query.name, mode: "insensitive" };
   }
   if (query.venue) {
-    where.venue = { contains: query.venue };
+    where.venue = { contains: query.venue, mode: "insensitive" };
   }
   if (query.category) {
-    where.category = { contains: query.category };
+    where.category = { contains: query.category, mode: "insensitive" };
   }
 
   if (query.startDate || query.endDate) {
@@ -136,12 +164,14 @@ export async function searchEvents(query: SearchEventsQuery) {
     }
   }
 
-  return prisma.event.findMany({
+  const events = await prisma.event.findMany({
     where,
     orderBy: {
       dateTime: "asc",
     },
   });
+
+  return events.map(serializeEvent);
 }
 
 export async function updateEvent(
@@ -162,6 +192,8 @@ export async function updateEvent(
     }
   }
 
+  const seatsSold = Math.max(0, existing.totalSeats - existing.seatsAvailable);
+
   const data: Prisma.EventUpdateInput = {};
   if (input.eventCode !== undefined) data.eventCode = input.eventCode;
   if (input.name !== undefined) data.name = input.name;
@@ -169,14 +201,26 @@ export async function updateEvent(
   if (input.category !== undefined) data.category = input.category;
   if (input.dateTime !== undefined) data.dateTime = input.dateTime;
   if (input.ticketPrice !== undefined) data.ticketPrice = input.ticketPrice;
-  if (input.seatsAvailable !== undefined) {
+
+  if (input.totalSeats !== undefined) {
+    if (input.totalSeats < seatsSold) {
+      throw new BadRequestError(
+        `totalSeats (${input.totalSeats}) cannot be less than already sold seats (${seatsSold})`,
+      );
+    }
+    data.totalSeats = input.totalSeats;
+    data.seatsAvailable = input.totalSeats - seatsSold;
+  } else if (input.seatsAvailable !== undefined) {
     data.seatsAvailable = input.seatsAvailable;
+    data.totalSeats = input.seatsAvailable + seatsSold;
   }
 
-  return prisma.event.update({
+  const updated = await prisma.event.update({
     where: { id: eventId },
     data,
   });
+
+  return serializeEvent(updated);
 }
 
 export async function deleteEvent(eventId: number) {
@@ -194,12 +238,17 @@ export async function addSeats(eventId: number, seats: number) {
     throw new NotFoundError("Event not found");
   }
 
-  return prisma.event.update({
+  const updated = await prisma.event.update({
     where: { id: eventId },
     data: {
+      totalSeats: {
+        increment: seats,
+      },
       seatsAvailable: {
         increment: seats,
       },
     },
   });
+
+  return serializeEvent(updated);
 }
