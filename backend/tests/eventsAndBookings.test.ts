@@ -63,6 +63,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Music",
           dateTime: futureIso(10),
           ticketPrice: 99.5,
+          totalSeats: 100,
           seatsAvailable: 100,
         });
 
@@ -73,6 +74,7 @@ describe("Events and Bookings API integration tests", () => {
         venue: "Madison Square Garden",
         category: "Music",
         ticketPrice: 99.5,
+        totalSeats: 100,
         seatsAvailable: 100,
       });
     });
@@ -85,6 +87,7 @@ describe("Events and Bookings API integration tests", () => {
         category: "Tech",
         dateTime: futureIso(5),
         ticketPrice: 50,
+        totalSeats: 20,
         seatsAvailable: 20,
       };
 
@@ -106,6 +109,7 @@ describe("Events and Bookings API integration tests", () => {
         category: "Music",
         dateTime: futureIso(5),
         ticketPrice: 25,
+        totalSeats: 10,
         seatsAvailable: 10,
       };
 
@@ -131,6 +135,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Music",
           dateTime: futureIso(5),
           ticketPrice: -1,
+          totalSeats: 10,
           seatsAvailable: 10,
         },
         {
@@ -140,6 +145,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Music",
           dateTime: futureIso(5),
           ticketPrice: 10,
+          totalSeats: 10,
           seatsAvailable: 0,
         },
         {
@@ -149,6 +155,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Music",
           dateTime: pastIso(1),
           ticketPrice: 10,
+          totalSeats: 10,
           seatsAvailable: 10,
         },
       ];
@@ -174,6 +181,7 @@ describe("Events and Bookings API integration tests", () => {
             category: "Music",
             dateTime: new Date(pastIso(3)),
             ticketPrice: 20,
+            totalSeats: 10,
             seatsAvailable: 10,
           },
           {
@@ -183,6 +191,7 @@ describe("Events and Bookings API integration tests", () => {
             category: "Music",
             dateTime: new Date(futureIso(4)),
             ticketPrice: 30,
+            totalSeats: 50,
             seatsAvailable: 50,
           },
         ],
@@ -212,6 +221,7 @@ describe("Events and Bookings API integration tests", () => {
             category: "Music",
             dateTime: new Date(futureIso(5)),
             ticketPrice: 40,
+            totalSeats: 20,
             seatsAvailable: 20,
           },
           {
@@ -221,6 +231,7 @@ describe("Events and Bookings API integration tests", () => {
             category: "Tech",
             dateTime: new Date(futureIso(15)),
             ticketPrice: 150,
+            totalSeats: 100,
             seatsAvailable: 100,
           },
           {
@@ -230,6 +241,7 @@ describe("Events and Bookings API integration tests", () => {
             category: "Music",
             dateTime: new Date(futureIso(25)),
             ticketPrice: 75,
+            totalSeats: 50,
             seatsAvailable: 50,
           },
         ],
@@ -278,6 +290,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Music",
           dateTime: new Date(futureIso(6)),
           ticketPrice: 20,
+          totalSeats: 10,
           seatsAvailable: 10,
         },
       });
@@ -289,6 +302,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Tech",
           dateTime: new Date(futureIso(8)),
           ticketPrice: 30,
+          totalSeats: 10,
           seatsAvailable: 10,
         },
       });
@@ -335,6 +349,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Sports",
           dateTime: new Date(futureIso(5)),
           ticketPrice: 45,
+          totalSeats: 5,
           seatsAvailable: 5,
         },
       });
@@ -346,6 +361,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Sports",
           dateTime: new Date(pastIso(1)),
           ticketPrice: 45,
+          totalSeats: 5,
           seatsAvailable: 5,
         },
       });
@@ -408,6 +424,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Arts",
           dateTime: new Date(futureIso(5)),
           ticketPrice: 60,
+          totalSeats: 10,
           seatsAvailable: 10,
         },
       });
@@ -420,6 +437,7 @@ describe("Events and Bookings API integration tests", () => {
           category: "Arts",
           dateTime: new Date(pastIso(1)),
           ticketPrice: 60,
+          totalSeats: 10,
           seatsAvailable: 10,
         },
       });
@@ -474,6 +492,37 @@ describe("Events and Bookings API integration tests", () => {
         .post(`/api/bookings/${pastBooking.id}/cancel`)
         .set("Authorization", `Bearer ${userToken}`);
       expect(pastCancel.status).toBe(400);
+    });
+
+    it("prevents overselling when two users concurrently book the last remaining seats", async () => {
+      const event = await prisma.event.create({
+        data: {
+          eventCode: "EVT-CONCURRENT",
+          name: "Limited Capacity Show",
+          venue: "Small Hall",
+          category: "Music",
+          dateTime: new Date(futureIso(5)),
+          ticketPrice: 40,
+          totalSeats: 3,
+          seatsAvailable: 3,
+        },
+      });
+
+      const [res1, res2] = await Promise.all([
+        request(app)
+          .post(`/api/events/${event.id}/book`)
+          .set("Authorization", `Bearer ${userToken}`)
+          .send({ tickets: 2 }),
+        request(app)
+          .post(`/api/events/${event.id}/book`)
+          .set("Authorization", `Bearer ${otherUserToken}`)
+          .send({ tickets: 2 }),
+      ]);
+
+      expect([res1.status, res2.status].sort((a, b) => a - b)).toEqual([201, 400]);
+
+      const updated = await prisma.event.findUnique({ where: { id: event.id } });
+      expect(updated?.seatsAvailable).toBe(1);
     });
   });
 });
