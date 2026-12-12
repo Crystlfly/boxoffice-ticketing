@@ -27,6 +27,26 @@ export function Login() {
     }
   };
 
+  const handleDemoLogin = async (demoEmail: string, demoPassword: string) => {
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setError('');
+    setSubmitting(true);
+    try {
+      await login(demoEmail, demoPassword);
+      navigate('/events');
+    } catch (err) {
+      setError(
+        getErrorMessage(
+          err,
+          'Demo login failed. Please ensure `npm run seed` has been executed.'
+        )
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#09090B] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md bg-[#111114] border border-[#27272A] rounded-lg p-8">
@@ -95,6 +115,30 @@ export function Login() {
           >
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
+
+          <div className="pt-4 border-t border-[#27272A]">
+            <p className="text-[11px] font-mono uppercase tracking-widest text-center text-[#71717A] mb-3">
+              QUICK DEMO ACCESS
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => handleDemoLogin('admin@example.com', 'Admin@123')}
+                className="py-2 px-3 rounded-md border border-[#D4AF37]/40 bg-[#09090B] text-[#D4AF37] hover:bg-[#D4AF37]/10 disabled:opacity-60 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Login as Admin
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => handleDemoLogin('user@example.com', 'User@123')}
+                className="py-2 px-3 rounded-md border border-[#27272A] bg-[#09090B] text-[#FAFAFA] hover:border-[#3F3F46] hover:bg-[#18181B] disabled:opacity-60 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Login as User
+              </button>
+            </div>
+          </div>
 
           <p className="text-sm text-center text-[#A1A1AA] pt-2">
             New to BoxOffice?{' '}
