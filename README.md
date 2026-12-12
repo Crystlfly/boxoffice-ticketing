@@ -4,6 +4,16 @@ BoxOffice is a full-stack event ticketing and venue management application engin
 
 ---
 
+# Live Deployment
+
+- **Frontend (Vercel):** [https://boxoffice-ticketing.vercel.app](https://boxoffice-ticketing.vercel.app)
+- **Backend API (Render):** [https://boxoffice-ticketing.onrender.com](https://boxoffice-ticketing.onrender.com)
+- **Database (Neon):** Serverless PostgreSQL
+
+> **Note:** The backend runs on Render's free tier and spins down after 15 minutes of inactivity. The first request after an idle period may take ~30–50 seconds while the container wakes up.
+
+---
+
 # Architecture Overview
 
 BoxOffice uses a layered, contract-driven architecture (`Routes → Middleware → Controllers → Services → Prisma/PostgreSQL`) designed for transactional consistency, strict payload validation, and zero overselling:
